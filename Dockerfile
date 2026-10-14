@@ -6,6 +6,8 @@ RUN mkdir /tmp/extracted_files
 COPY . /usr/src/goof
 WORKDIR /usr/src/goof
 
+ENV NODE_EXTRA_CA_CERTS=/usr/src/goof/zscaler-root-ca.crt
+
 RUN npm update
 RUN npm install
 EXPOSE 3001
