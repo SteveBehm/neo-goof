@@ -192,6 +192,8 @@ app.put('/todos/:id', async (req, res, next) => {
 // --------------------------------------------------
 
 app.get('/login', (req, res) => {
+  const safeRedirectPage = validator.escape(String(req.query.redirectPage || ''));
+
   res.send(`
     <h1>Admin Login</h1>
 
@@ -201,7 +203,7 @@ app.get('/login', (req, res) => {
       <input
         name="redirectPage"
         type="hidden"
-        value="${req.query.redirectPage || ''}"
+        value="${safeRedirectPage}"
       >
 
       <button type="submit">Login</button>
@@ -210,15 +212,22 @@ app.get('/login', (req, res) => {
 });
 
 app.post('/login', (req, res, next) => {
-  if (!validator.isEmail(req.body.username)) {
+  if (
+    typeof req.body.username !== 'string' ||
+    typeof req.body.password !== 'string' ||
+    !validator.isEmail(req.body.username)
+  ) {
     return res.status(401).send();
   }
+
+  const safeUsername = String(req.body.username);
+  const safePassword = String(req.body.password);
 
   // Intentionally insecure plaintext password comparison
   User.find(
     {
-      username: req.body.username,
-      password: req.body.password
+      username: { $eq: safeUsername },
+      password: { $eq: safePassword }
     },
     (err, users) => {
       if (err) {
@@ -301,9 +310,12 @@ app.post('/account/change-email', isLoggedIn, (req, res, next) => {
 
   // Vulnerable:
   // Authenticated state-changing POST with no CSRF token validation.
+  const safeEmail = String(newEmail);
+  const safeSessionUser = String(req.session.username);
+
   User.findOneAndUpdate(
-    { username: req.session.username },
-    { email: newEmail },
+    { username: { $eq: safeSessionUser } },
+    { $set: { email: safeEmail } },
     (err, user) => {
       if (err) {
         return next(err);
@@ -399,10 +411,12 @@ app.delete('/chat', (req, res) => {
 app.get('/about', (req, res) => {
   console.log(JSON.stringify(req.query));
 
+  const safeDevice = validator.escape(String(req.query.device || ''));
+
   res.send(`
     <h1>Patch TODO List</h1>
     <p>Vulnerabilities at their best</p>
-    <p>Device: ${req.query.device || ''}</p>
+    <p>Device: ${safeDevice}</p>
   `);
 });
 
